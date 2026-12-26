@@ -1,49 +1,59 @@
 # Playsub
 
-**Playsub** = play + subtitles. A tiny Mac menu-bar-adjacent overlay that shows synced lyrics for whatever you're listening to, mutes Spotify ads, and launches automatically with your player.
+Synced lyrics overlay for Spotify on macOS, with karaoke highlighting and ad muting.
 
-Works with **Spotify** today. Built so **Apple Music**, **YouTube Music**, and others can plug in later.
+## Install
 
-## Features
-
-- Synced lyric subtitles (via free [LRCLIB](https://lrclib.net/) API)
-- Always-on-top floating bar with progress indicator
-- **Ad muter** — drops Spotify's in-app volume to 0 during ads, restores after
-- **Auto-start** — optional watcher launches Playsub when Spotify opens
-- Player-agnostic architecture (`playsub/players/`)
-
-## Quick start
+Requires macOS with **Python 3.14 + tkinter**:
 
 ```bash
+brew install python-tk@3.14
 git clone https://github.com/pooriaarab/playsub.git
 cd playsub
 ./run.sh
 ```
 
-Or double-click **`Start Playsub.command`**.
+`run.sh` creates a `.venv`, installs `requirements.txt` and starts Playsub. You can also double-click **`Start Playsub.command`**.
 
-Requires **Python 3.14 + tkinter** on macOS:
-
-```bash
-brew install python-tk@3.14
-```
-
-## Auto-start with Spotify
+### Auto-start with Spotify
 
 ```bash
 chmod +x scripts/install-autostart.sh
 ./scripts/install-autostart.sh
 ```
 
-This installs a background watcher. When Spotify opens, Playsub starts. When Spotify quits, Playsub stops.
+This installs a background watcher (a launchd agent). When Spotify opens, Playsub starts. When Spotify quits, Playsub stops.
 
-## Customize look and feel
+### macOS permissions
 
-Press **⌘,** (Command + comma) while Playsub is focused to open settings.
+Allow **Automation** access so Playsub can read Spotify and control its volume:
 
-Or edit `~/.config/playsub/config.json` directly.
+**System Settings → Privacy & Security → Automation**
 
-### Theme presets
+## Why
+
+Lyrics apps are heavy and Spotify's own lyrics view takes over a window. Playsub is a small always-on-top bar that shows the current line (and the next one) over whatever you are doing, and it silences ads while you are at it.
+
+- Synced lyric subtitles from the free [LRCLIB](https://lrclib.net/) API
+- Karaoke mode that highlights each word as it is sung
+- Always-on-top floating bar with an optional progress indicator
+- Menu bar icon (toggle, settings, quit)
+- **Ad muter**: drops Spotify's in-app volume (and optionally system volume) to 0 during ads, restores it after
+- **Auto-start**: optional watcher launches Playsub when Spotify opens
+- Player-agnostic architecture (`playsub/players/`); Spotify is the only player today
+
+## Usage
+
+| Action | Result |
+|--------|--------|
+| **Esc** | Quit |
+| **Drag** | Move the overlay |
+| **⌘,** | Open settings (while Playsub is focused) |
+| Menu bar icon | Toggle the overlay, open settings, quit |
+
+### Customize look and feel
+
+Open settings with **⌘,**, or edit `~/.config/playsub/config.json` directly. On first run Playsub copies `config.example.json` there.
 
 | Preset | Vibe |
 |--------|------|
@@ -52,7 +62,7 @@ Or edit `~/.config/playsub/config.json` directly.
 | `classic` | Old colorful Spotify-style look |
 | `custom` | Your own colors and sizes |
 
-### Example config
+Top-level options: `mute_ads`, `ad_mute_mode` (`spotify`, `system` or `both`), `auto_start_with_spotify`, `show_next_line`, `karaoke_mode`, `karaoke_offset_ms`, `menu_bar_icon`, `window_opacity`, and a `theme` object. Example:
 
 ```json
 {
@@ -71,62 +81,42 @@ Or edit `~/.config/playsub/config.json` directly.
 }
 ```
 
-Copy `config.example.json` from the repo as a starting point.
+See `config.example.json` for every option.
 
-## Config
-
-Optional file: `~/.config/playsub/config.json`
-
-```json
-{
-  "mute_ads": true,
-  "auto_start_with_spotify": true,
-  "show_next_line": true,
-  "window_opacity": 0.92
-}
-```
-
-## Controls
-
-| Action | Result |
-|--------|--------|
-| **Esc** | Quit |
-| **Drag** | Move the overlay |
-
-## macOS permissions
-
-Allow **Automation** access so Playsub can read Spotify and control its volume:
-
-**System Settings → Privacy & Security → Automation**
-
-## What else could this do?
-
-Ideas on the roadmap:
-
-- **Apple Music / Music.app** player adapter
-- **Karaoke mode** — highlight each word as it's sung
-- **Translation** under each line
-- **Mini player** with album art
-- **Last.fm / Discord** "now playing" status
-- **Lyrics search hotkey** when a song has no match
-- **Menu bar icon** instead of a floating bar
-- **Windows / Linux** support
-
-## Project layout
+## How it works
 
 ```
 playsub/
   playsub/
     app.py          # main loop
-    overlay.py      # subtitle UI
+    overlay.py      # subtitle UI (tkinter)
+    menubar.py      # menu bar icon (AppKit)
+    settings.py     # settings window
+    config.py       # config and theme presets
     players/        # spotify today, more later
-    lyrics/         # LRCLIB + sync helpers
+    lyrics/         # LRCLIB client + sync helpers
     audio/          # ad muter
   scripts/          # watcher + autostart installer
+  launchd/          # launchd agent template
   main.py
   run.sh
 ```
 
+Playsub polls Spotify through AppleScript for the current track and position, fetches synced lyrics from LRCLIB, and shows the line for the current timestamp in a tkinter overlay. When Spotify reports an ad, the muter lowers the volume until the ad ends.
+
+### Ideas
+
+- Apple Music / Music.app player adapter
+- Translation under each line
+- Mini player with album art
+- Last.fm / Discord "now playing" status
+- Lyrics search hotkey when a song has no match
+- Windows / Linux support
+
+## Contributing
+
+Issues and pull requests are welcome. Contribution guidelines, code of conduct, security and support policies are inherited from [pooriaarab/.github](https://github.com/pooriaarab/.github).
+
 ## License
 
-MIT — personal use tool. LRCLIB lyrics are community-sourced, not officially licensed.
+[MIT](LICENSE). LRCLIB lyrics are community-sourced, not officially licensed.
